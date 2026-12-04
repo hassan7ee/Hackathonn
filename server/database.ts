@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 const dataDir = path.resolve(process.cwd(), "data");
-const dbPath = path.join(dataDir, "haqguard.db");
+const dbPath = process.env.HAQGUARD_DB ?? path.join(dataDir, "haqguard.db");
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS consumers (

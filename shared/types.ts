@@ -11,25 +11,40 @@ export type BillingMonth = {
   exported?: boolean;
 };
 
+export type ConsumerCategory = "residential-non-tou" | "unsupported";
+
 export type Consumer = {
   id: string;
   name: string;
   referenceNumber?: string;
   disco: "PESCO";
-  category: "residential-non-tou";
+  category: ConsumerCategory;
   sanctionedLoadKw?: number;
   protectedEligible: boolean | null;
   consecutiveMonthsAtOrBelow200?: number;
   meterType: "traditional";
   city: string;
   history: BillingMonth[];
+  billNote?: string;
+  fictional?: boolean;
+};
+
+export type ConsumerDraft = Omit<Consumer, "id" | "consecutiveMonthsAtOrBelow200"> & {
+  warnings: string[];
 };
 
 export type HealthResponse = {
   ok: boolean;
   service: "haqguard";
-  phase: 1;
+  phase: number;
   database: "ok" | "error";
   tables: string[];
   goal: string;
+};
+
+export type ReferenceLookup = {
+  retrieved: false;
+  message: string;
+  portalUrl: string;
+  referenceNumber: string;
 };

@@ -1,0 +1,52 @@
+{
+  "bills": [
+    {
+      "id": "peshawar-normal",
+      "fictional": true,
+      "name": "Amina Khan",
+      "referenceNumber": "1720012345678",
+      "disco": "PESCO",
+      "category": "residential-non-tou",
+      "sanctionedLoadKw": 2,
+      "city": "Peshawar",
+      "meterType": "traditional",
+      "protectedEligible": true,
+      "billNote": "Fictional winter-to-summer household. Latest month is 105 kWh.",
+      "history": [
+        { "month": "2025-12", "readingDate": "2025-12-31", "previousReading": 48210, "currentReading": 48300, "multiplyingFactor": 1, "units": 90, "days": 31, "amount": 2100, "adjustments": 0 },
+        { "month": "2026-01", "readingDate": "2026-01-31", "previousReading": 48300, "currentReading": 48380, "multiplyingFactor": 1, "units": 80, "days": 31, "amount": 1950, "adjustments": 0 },
+        { "month": "2026-02", "readingDate": "2026-02-28", "previousReading": 48380, "currentReading": 48455, "multiplyingFactor": 1, "units": 75, "days": 28, "amount": 1880, "adjustments": 0 },
+        { "month": "2026-03", "readingDate": "2026-03-31", "previousReading": 48455, "currentReading": 48555, "multiplyingFactor": 1, "units": 100, "days": 31, "amount": 2400, "adjustments": 0 },
+        { "month": "2026-04", "readingDate": "2026-04-30", "previousReading": 48555, "currentReading": 48685, "multiplyingFactor": 1, "units": 130, "days": 30, "amount": 3100, "adjustments": 0 },
+        { "month": "2026-05", "readingDate": "2026-05-31", "previousReading": 48685, "currentReading": 48850, "multiplyingFactor": 1, "units": 165, "days": 31, "amount": 4200, "adjustments": 0 },
+        { "month": "2026-06", "readingDate": "2026-06-30", "previousReading": 48850, "currentReading": 49040, "multiplyingFactor": 1, "units": 190, "days": 30, "amount": 5100, "adjustments": 0 },
+        { "month": "2026-07", "readingDate": "2026-07-31", "previousReading": 49040, "currentReading": 49238, "multiplyingFactor": 1, "units": 198, "days": 31, "amount": 5400, "adjustments": 0 },
+        { "month": "2026-08", "readingDate": "2026-08-31", "previousReading": 49238, "currentReading": 49423, "multiplyingFactor": 1, "units": 185, "days": 31, "amount": 4900, "adjustments": 0 },
+        { "month": "2026-09", "readingDate": "2026-09-30", "previousReading": 49423, "currentReading": 49583, "multiplyingFactor": 1, "units": 160, "days": 30, "amount": 4050, "adjustments": 0 },
+        { "month": "2026-10", "readingDate": "2026-10-31", "previousReading": 49583, "currentReading": 49708, "multiplyingFactor": 1, "units": 125, "days": 31, "amount": 3000, "adjustments": 0 },
+        { "month": "2026-11", "readingDate": "2026-11-30", "previousReading": 49708, "currentReading": 49813, "multiplyingFactor": 1, "units": 105, "days": 30, "amount": 2550, "adjustments": 0 }
+      ]
+    },
+    {
+      "id": "peshawar-prorata",
+      "fictional": true,
+      "name": "Bilal Shah",
+      "referenceNumber": "1720098765432",
+      "disco": "PESCO",
+      "category": "residential-non-tou",
+      "sanctionedLoadKw": 1,
+      "city": "Peshawar",
+      "meterType": "traditional",
+      "protectedEligible": true,
+      "billNote": "Fictional protected-consumer bill. April 2026 records 208 units over 33 days. The printed bill charges all 208 units in that cycle. April has 30 days.",
+      "history": [
+        { "month": "2025-11", "readingDate": "2025-11-30", "previousReading": 12000, "currentReading": 12120, "multiplyingFactor": 1, "units": 120, "days": 30, "amount": 2800, "adjustments": 0 },
+        { "month": "2025-12", "readingDate": "2025-12-31", "previousReading": 12120, "currentReading": 12220, "multiplyingFactor": 1, "units": 100, "days": 31, "amount": 2400, "adjustments": 0 },
+        { "month": "2026-01", "readingDate": "2026-01-31", "previousReading": 12220, "currentReading": 12310, "multiplyingFactor": 1, "units": 90, "days": 31, "amount": 2200, "adjustments": 0 },
+        { "month": "2026-02", "readingDate": "2026-02-28", "previousReading": 12310, "currentReading": 12395, "multiplyingFactor": 1, "units": 85, "days": 28, "amount": 2100, "adjustments": 0 },
+        { "month": "2026-03", "readingDate": "2026-03-31", "previousReading": 12395, "currentReading": 12505, "multiplyingFactor": 1, "units": 110, "days": 31, "amount": 2600, "adjustments": 0 },
+        { "month": "2026-04", "readingDate": "2026-05-03", "previousReading": 12505, "currentReading": 12713, "multiplyingFactor": 1, "units": 208, "days": 33, "amount": 9800, "adjustments": 450 }
+      ]
+    }
+  ]
+}

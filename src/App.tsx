@@ -19,14 +19,14 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-sand bg-white/70">
-        <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-semibold tracking-wide text-pine">HaqGuard AI</p>
             <h1 className="text-2xl font-semibold">Predict, prevent and protect</h1>
           </div>
           <p className="max-w-sm text-sm text-clay">PESCO residential non-ToU household. Traditional meter. No extra hardware.</p>
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 pb-4">
+        <nav className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4">
           {links.map(([to, label]) => (
             <NavLink
               key={to}
@@ -43,7 +43,7 @@ export default function App() {
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-8">
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/import" element={<Onboarding />} />

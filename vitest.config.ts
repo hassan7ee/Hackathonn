@@ -10,5 +10,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    fileParallelism: false,
+    env: {
+      HAQGUARD_DB: path.resolve(__dirname, "data", "test.db"),
+    },
   },
 });

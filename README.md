@@ -18,4 +18,4 @@ Copy `.env.example` to `.env` when you add an AI or OCR key. The app runs withou
 
 ## Phase
 
-Phase 1 is in place: React + Vite, Express, SQLite schema, shared consumer types, and a health check. Bill import, tariffs, forecast, and the agent are later phases.
+Phase 2 is in place. Import a bill from a sample, pasted text, a text or PDF file, a reference number (official portal handoff only), or manual entry. Correct the fields, save, and the dashboard shows that history.
