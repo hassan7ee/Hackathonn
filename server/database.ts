@@ -1,0 +1,113 @@
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+const dataDir = path.resolve(process.cwd(), "data");
+const dbPath = path.join(dataDir, "haqguard.db");
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS consumers (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  reference_number TEXT,
+  disco TEXT NOT NULL DEFAULT 'PESCO',
+  category TEXT NOT NULL DEFAULT 'residential-non-tou',
+  sanctioned_load_kw REAL,
+  protected_eligible INTEGER,
+  consecutive_months_at_or_below_200 INTEGER,
+  meter_type TEXT NOT NULL DEFAULT 'traditional',
+  city TEXT NOT NULL DEFAULT 'Peshawar',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS bills (
+  id TEXT PRIMARY KEY,
+  consumer_id TEXT NOT NULL,
+  month TEXT,
+  amount REAL,
+  adjustments REAL,
+  raw_json TEXT,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (consumer_id) REFERENCES consumers(id)
+);
+
+CREATE TABLE IF NOT EXISTS readings (
+  id TEXT PRIMARY KEY,
+  consumer_id TEXT NOT NULL,
+  month TEXT NOT NULL,
+  reading_date TEXT,
+  previous_reading REAL,
+  current_reading REAL,
+  multiplying_factor REAL NOT NULL DEFAULT 1,
+  units REAL NOT NULL,
+  days INTEGER,
+  amount REAL,
+  adjustments REAL,
+  FOREIGN KEY (consumer_id) REFERENCES consumers(id)
+);
+
+CREATE TABLE IF NOT EXISTS alerts (
+  id TEXT PRIMARY KEY,
+  consumer_id TEXT,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reminders (
+  id TEXT PRIMARY KEY,
+  consumer_id TEXT,
+  title TEXT NOT NULL,
+  due_at TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_logs (
+  id TEXT PRIMARY KEY,
+  consumer_id TEXT,
+  tool TEXT NOT NULL,
+  args_json TEXT,
+  result_json TEXT,
+  ok INTEGER NOT NULL,
+  planner TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS complaints (
+  id TEXT PRIMARY KEY,
+  consumer_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  english TEXT,
+  urdu TEXT,
+  clause_id TEXT,
+  tracking_number TEXT,
+  created_at TEXT NOT NULL,
+  approved_at TEXT
+);
+`;
+
+let database: DatabaseSync | null = null;
+
+export function getDb(): DatabaseSync {
+  if (database) return database;
+  fs.mkdirSync(dataDir, { recursive: true });
+  database = new DatabaseSync(dbPath);
+  database.exec(SCHEMA);
+  return database;
+}
+
+export function databaseHealth(): { database: "ok" | "error"; tables: string[] } {
+  try {
+    const db = getDb();
+    const rows = db.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+    ).all() as { name: string }[];
+    db.prepare("SELECT 1 AS ok").get();
+    return { database: "ok", tables: rows.map((row) => row.name) };
+  } catch {
+    return { database: "error", tables: [] };
+  }
+}
