@@ -150,3 +150,33 @@ export function getDatabaseBackupPath(backupName: string): string | null {
   const backupPath = path.join(backupDir, backupName);
   return fs.existsSync(backupPath) ? backupPath : null;
 }
+
+export function restoreDatabaseBackup(backupName: string): { backupName: string; restored: true } {
+  const backupPath = getDatabaseBackupPath(backupName);
+  if (!backupPath) throw new Error("Backup not found.");
+
+  const dbPath = process.env.HAQGUARD_DB ?? path.resolve(process.cwd(), "data", "haqguard.db");
+  const restorePath = `${dbPath}.restore-${process.pid}`;
+
+  closeDatabase();
+  try {
+    fs.copyFileSync(backupPath, restorePath);
+    fs.copyFileSync(restorePath, dbPath);
+  } finally {
+    if (fs.existsSync(restorePath)) fs.unlinkSync(restorePath);
+  }
+
+  const restoredDb = getDb();
+  const integrity = restoredDb.prepare("PRAGMA integrity_check").get() as { integrity_check: string } | undefined;
+  if (integrity?.integrity_check !== "ok") {
+    throw new Error("The selected backup failed SQLite integrity validation.");
+  }
+
+  return { backupName, restored: true };
+}
+
+export function closeDatabase(): void {
+  if (!database) return;
+  database.close();
+  database = null;
+}

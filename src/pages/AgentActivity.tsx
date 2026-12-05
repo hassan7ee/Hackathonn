@@ -40,6 +40,29 @@ export default function AgentActivity() {
     }
   }
 
+  async function restoreBackup(backupName: string) {
+    const confirmed = window.confirm(
+      `Restore "${backupName}"? This replaces the current local household and activity data with the backup.`,
+    );
+    if (!confirmed) return;
+
+    setCreatingBackup(true);
+    setBackupError(null);
+    try {
+      const response = await fetch(`/api/backups/${encodeURIComponent(backupName)}/restore`, { method: "POST" });
+      const body = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(body.error ?? "Could not restore backup.");
+      await reloadBackups();
+      fetch("/api/agent-logs")
+        .then((logResponse) => logResponse.json() as Promise<AgentLog[]>)
+        .then(setLogs);
+    } catch (reason) {
+      setBackupError(reason instanceof Error ? reason.message : "Could not restore backup.");
+    } finally {
+      setCreatingBackup(false);
+    }
+  }
+
   return (
     <section className="grid gap-6">
       <article className="rounded-3xl border border-sand bg-white p-6">
@@ -60,7 +83,10 @@ export default function AgentActivity() {
                 <p className="font-semibold">{backup.backupName}</p>
                 <p className="text-sm text-clay">{new Date(backup.createdAt).toLocaleString()} · {Math.max(1, Math.round(backup.sizeBytes / 1024))} KB</p>
               </div>
-              <a className="rounded-full bg-white px-4 py-2 text-sm font-semibold" href={`/api/backups/${encodeURIComponent(backup.backupName)}`} download={backup.backupName}>Download</a>
+              <div className="flex flex-wrap gap-2">
+                <a className="rounded-full bg-white px-4 py-2 text-sm font-semibold" href={`/api/backups/${encodeURIComponent(backup.backupName)}`} download={backup.backupName}>Download</a>
+                <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold disabled:opacity-60" disabled={creatingBackup} onClick={() => void restoreBackup(backup.backupName)}>Restore</button>
+              </div>
             </article>
           ))}
           {backups.length === 0 && <p className="text-sm text-clay">No backups saved yet.</p>}

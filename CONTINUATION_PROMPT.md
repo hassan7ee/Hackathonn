@@ -1,13 +1,12 @@
-Phase 6 is complete.
+Phase 7 is complete.
 
 What was completed:
-- Added backup listing and download endpoints with path-validation.
-- Added a local backup panel to the Agent activity page.
-- Added backup creation and download from the production UI.
-- Recorded backup operations in agent activity.
-- Updated health and startup metadata to report Phase 6.
-- Expanded SQLite backup tests for listing and safe path handling.
-- Restored npm dependencies.
+- Added validated SQLite backup restoration.
+- Added a confirmation-gated Restore action to the backup panel.
+- Added POST /api/backups/:name/restore.
+- Recorded restore operations in agent activity.
+- Updated health and startup metadata to report Phase 7.
+- Expanded backup tests for restore integrity.
 - 11 tests pass.
 - Client/server type checks pass.
 - Production build passes.

@@ -9,6 +9,7 @@ import {
   databaseHealth,
   getDatabaseBackupPath,
   listDatabaseBackups,
+  restoreDatabaseBackup,
 } from "./database.ts";
 import { extractLoosePdfText, listSamples, loadSample, parseBillText } from "./services/billParser.ts";
 import { lookupReference } from "./services/pitc.ts";
@@ -40,7 +41,7 @@ app.get("/api/health", (_req, res) => {
   const body: HealthResponse = {
     ok: db.database === "ok",
     service: "haqguard",
-    phase: 6,
+    phase: 7,
     database: db.database,
     tables: db.tables,
     goal: "Predict the bill before it arrives, warn on the 200-unit line, and audit it against encoded NEPRA rules.",
@@ -202,6 +203,24 @@ app.get("/api/backups/:name", (req, res) => {
   res.download(backupPath, req.params.name);
 });
 
+app.post("/api/backups/:name/restore", (req, res) => {
+  try {
+    const restored = restoreDatabaseBackup(req.params.name);
+    createAgentLog({
+      tool: "database.restore",
+      args: { backupName: restored.backupName },
+      result: { restored: true },
+      ok: true,
+      planner: "validated-local-sqlite-copy",
+    });
+    res.json(restored);
+  } catch (error) {
+    res.status(400).json({
+      error: error instanceof Error ? error.message : "Could not restore the database backup.",
+    });
+  }
+});
+
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
   app.get("*", (_req, res) => {
@@ -212,7 +231,7 @@ if (fs.existsSync(distDir)) {
 const server = app.listen(port, () => {
   const db = databaseHealth();
   console.log(`HaqGuard listening on http://127.0.0.1:${port}`);
-  console.log(`Database: ${db.database}; phase: 6`);
+  console.log(`Database: ${db.database}; phase: 7`);
 });
 
 function shutdown(signal: string) {
