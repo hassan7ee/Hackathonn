@@ -5,9 +5,13 @@ import { lookupReference } from "../server/services/pitc.ts";
 import {
   approveComplaint,
   auditCurrentBill,
+  createAlert,
   createComplaint,
   createReminder,
+  deleteAlert,
+  deleteReminder,
   forecastCurrentConsumer,
+  getAlerts,
   getReminders,
   setComplaintTracking,
 } from "../server/services/household.ts";
@@ -131,4 +135,22 @@ test("privacy reset removes the saved household and its dependent data", () => {
   expect(getCurrentConsumer()).not.toBeNull();
   expect(deleteCurrentHousehold()).toEqual({ deleted: true });
   expect(getCurrentConsumer()).toBeNull();
+});
+
+test("saved alerts and reminders can be deleted", () => {
+  const alert = createAlert({ title: "Test alert", body: "Test body", severity: "info" });
+  const reminder = createReminder({
+    title: "Test reminder",
+    dueAt: "2026-12-20T10:00:00",
+    kind: "other",
+  });
+
+  expect(getAlerts().some((item) => item.id === alert.id)).toBe(true);
+  expect(getReminders().some((item) => item.id === reminder.id)).toBe(true);
+  expect(deleteAlert(alert.id)).toEqual({ deleted: true });
+  expect(deleteReminder(reminder.id)).toEqual({ deleted: true });
+  expect(getAlerts().some((item) => item.id === alert.id)).toBe(false);
+  expect(getReminders().some((item) => item.id === reminder.id)).toBe(false);
+  expect(() => deleteAlert("missing-alert")).toThrow(/not found/i);
+  expect(() => deleteReminder("missing-reminder")).toThrow(/not found/i);
 });

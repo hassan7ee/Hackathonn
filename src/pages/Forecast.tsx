@@ -47,6 +47,30 @@ export default function Forecast() {
     await reload();
   }
 
+  async function deleteReminder(reminder: ReminderItem) {
+    if (!window.confirm(`Delete reminder "${reminder.title}"?`)) return;
+    const response = await fetch(`/api/reminders/${reminder.id}`, { method: "DELETE" });
+    if (!response.ok) {
+      const body = await response.json() as { error?: string };
+      setError(body.error ?? "Could not delete reminder.");
+      return;
+    }
+    setError(null);
+    await reload();
+  }
+
+  async function deleteAlert(alert: AlertItem) {
+    if (!window.confirm(`Delete alert "${alert.title}"?`)) return;
+    const response = await fetch(`/api/alerts/${alert.id}`, { method: "DELETE" });
+    if (!response.ok) {
+      const body = await response.json() as { error?: string };
+      setError(body.error ?? "Could not delete alert.");
+      return;
+    }
+    setError(null);
+    await reload();
+  }
+
   async function saveThresholdAlert() {
     if (!forecast?.supported) return;
     setError(null);
@@ -104,10 +128,13 @@ export default function Forecast() {
         {error && <p className="mt-3 text-clay">{error}</p>}
         <div className="mt-4 grid gap-2">
           {reminders.map((reminder) => (
-            <button type="button" key={reminder.id} className="flex items-center justify-between rounded-2xl bg-sand px-4 py-3 text-left" onClick={() => void toggleReminder(reminder)}>
-              <span><strong>{reminder.title}</strong><span className="block text-sm text-clay">{new Date(reminder.dueAt).toLocaleString()}</span></span>
-              <span className="text-sm font-semibold">{reminder.done ? "Done" : "Open"}</span>
-            </button>
+            <article key={reminder.id} className="flex items-center justify-between gap-3 rounded-2xl bg-sand px-4 py-3">
+              <button type="button" className="flex flex-1 items-center justify-between text-left" onClick={() => void toggleReminder(reminder)}>
+                <span><strong>{reminder.title}</strong><span className="block text-sm text-clay">{new Date(reminder.dueAt).toLocaleString()}</span></span>
+                <span className="text-sm font-semibold">{reminder.done ? "Done" : "Open"}</span>
+              </button>
+              <button type="button" className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-clay" onClick={() => void deleteReminder(reminder)}>Delete</button>
+            </article>
           ))}
           {reminders.length === 0 && <p className="text-sm text-clay">No reminders saved.</p>}
         </div>
@@ -128,6 +155,7 @@ export default function Forecast() {
                 <span className="text-xs font-semibold uppercase">{alert.severity}</span>
               </div>
               <p className="mt-2 text-sm text-clay">{alert.body}</p>
+              <button type="button" className="mt-3 rounded-full bg-white px-3 py-2 text-sm font-semibold text-clay" onClick={() => void deleteAlert(alert)}>Delete alert</button>
             </article>
           ))}
           {alerts.length === 0 && <p className="mt-3 text-sm text-clay">No alerts saved.</p>}

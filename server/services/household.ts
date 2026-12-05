@@ -200,6 +200,12 @@ export function createAlert(input: { title?: string; body?: string; severity?: A
   return { id, consumerId: consumer?.id ?? null, title, body, severity: input.severity ?? "info", createdAt: now };
 }
 
+export function deleteAlert(id: string): { deleted: true } {
+  const deleted = getDb().prepare("DELETE FROM alerts WHERE id = ?").run(id);
+  if (deleted.changes === 0) throw new Error("Alert not found.");
+  return { deleted: true };
+}
+
 export function getReminders(): ReminderItem[] {
   const db = getDb();
   const rows = db.prepare("SELECT * FROM reminders ORDER BY due_at ASC").all() as Array<{
@@ -235,6 +241,12 @@ export function createReminder(input: { title?: string; dueAt?: string; kind?: R
 export function setReminderDone(id: string, done: boolean): ReminderItem | null {
   getDb().prepare("UPDATE reminders SET done = ? WHERE id = ?").run(done ? 1 : 0, id);
   return getReminders().find((reminder) => reminder.id === id) ?? null;
+}
+
+export function deleteReminder(id: string): { deleted: true } {
+  const deleted = getDb().prepare("DELETE FROM reminders WHERE id = ?").run(id);
+  if (deleted.changes === 0) throw new Error("Reminder not found.");
+  return { deleted: true };
 }
 
 export function getComplaints(): ComplaintDraft[] {

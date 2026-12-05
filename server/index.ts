@@ -22,6 +22,8 @@ import {
   createAlert,
   createComplaint,
   createReminder,
+  deleteAlert,
+  deleteReminder,
   forecastCurrentConsumer,
   getAgentLogs,
   getAlerts,
@@ -44,7 +46,7 @@ app.get("/api/health", (_req, res) => {
   const body: HealthResponse = {
     ok: db.database === "ok" && integrity.integrity === "ok" && integrity.foreignKeyViolations === 0,
     service: "haqguard",
-    phase: 12,
+    phase: 13,
     database: db.database,
     tables: db.tables,
     goal: "Predict the bill before it arrives, warn on the 200-unit line, and audit it against encoded NEPRA rules.",
@@ -145,6 +147,14 @@ app.post("/api/alerts", (req, res) => {
   }
 });
 
+app.delete("/api/alerts/:id", (req, res) => {
+  try {
+    res.json(deleteAlert(req.params.id));
+  } catch (error) {
+    res.status(404).json({ error: error instanceof Error ? error.message : "Could not delete the alert." });
+  }
+});
+
 app.get("/api/reminders", (_req, res) => {
   res.json(getReminders());
 });
@@ -162,6 +172,14 @@ app.post("/api/reminders", (req, res) => {
 app.patch("/api/reminders/:id", (req, res) => {
   const done = Boolean((req.body as { done?: boolean }).done);
   res.json(setReminderDone(req.params.id, done));
+});
+
+app.delete("/api/reminders/:id", (req, res) => {
+  try {
+    res.json(deleteReminder(req.params.id));
+  } catch (error) {
+    res.status(404).json({ error: error instanceof Error ? error.message : "Could not delete the reminder." });
+  }
 });
 
 app.get("/api/complaints", (_req, res) => {
@@ -281,7 +299,7 @@ const server = app.listen(port, () => {
   const db = databaseHealth();
   console.log(`HaqGuard listening on http://127.0.0.1:${port}`);
   const integrity = databaseIntegrity();
-  console.log(`Database: ${db.database}; integrity: ${integrity.integrity}; foreign-key violations: ${integrity.foreignKeyViolations}; phase: 12`);
+  console.log(`Database: ${db.database}; integrity: ${integrity.integrity}; foreign-key violations: ${integrity.foreignKeyViolations}; phase: 13`);
 });
 
 function shutdown(signal: string) {

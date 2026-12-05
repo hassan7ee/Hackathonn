@@ -42,4 +42,4 @@ Backups can be downloaded or deleted from the Agent activity page after confirma
 
 ## Phase
 
-Phase 12 is in progress. The app includes a confirmed privacy reset that removes the saved household and dependent local records. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.
+Phase 13 is in progress. Saved alerts and reminders can be deleted locally with confirmation. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.
