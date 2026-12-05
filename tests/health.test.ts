@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { databaseHealth } from "../server/database.ts";
+import fs from "node:fs";
+import { createDatabaseBackup, databaseHealth } from "../server/database.ts";
 
 test("sqlite schema is created", () => {
   const health = databaseHealth();
@@ -15,4 +16,10 @@ test("sqlite schema is created", () => {
       "complaints",
     ]),
   );
+});
+
+test("sqlite backup creates a local copy", () => {
+  const backup = createDatabaseBackup();
+  expect(backup.backupName).toMatch(/^haqguard-.+\.db$/);
+  expect(fs.existsSync(backup.backupPath)).toBe(true);
 });

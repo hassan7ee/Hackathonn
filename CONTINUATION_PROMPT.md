@@ -1,15 +1,16 @@
-Phase 4 is complete.
+Phase 5 is complete.
 
 What was completed:
-- Hardening fixes for reminder date and complaint validation.
-- Complaint drafts require English or Urdu text.
-- Official tracking numbers require an approved draft.
-- Forecast and audit actions record executable tool logs locally.
-- Alerts can be saved from the Forecast page.
-- Health metadata and README describe Phase 4.
-- Browser journey verified: import sample, save household, view dashboard, forecast, audit, reminders, alerts, and agent activity.
-- 10 tests pass.
-- Client build and server/client type checks pass.
-- Live API health reports Phase 4.
+- Added production/static SPA serving with API fallback for client routes.
+- Added timestamped local SQLite backup support at POST /api/backup.
+- Added package scripts for typecheck, combined validation, and production preview.
+- Updated health metadata and startup diagnostics to report Phase 5.
+- Added graceful SIGINT/SIGTERM shutdown handling.
+- Added backup coverage to the test suite.
+- Updated README and .gitignore for production preview and local backups.
+- Verified the production server on port 8787 and SPA route fallback.
+- 11 tests pass.
+- Client/server type checks pass.
+- Production build passes.
 
-Do not modify this prompt until the next phase is explicitly requested.
+No further phase is defined in the continuation prompt. Start the next requested phase only with an explicit objective.

@@ -4,7 +4,7 @@ Predict a household electricity bill before it arrives, warn on the 200-unit lin
 
 The household in this build is a PESCO residential non-ToU consumer with a traditional meter.
 
-## Run
+## Development
 
 ```powershell
 npm install
@@ -16,6 +16,27 @@ npm run dev
 
 Copy `.env.example` to `.env` when you add an AI or OCR key. The app runs without those keys.
 
+## Validation
+
+```powershell
+npm test
+npm run typecheck
+npm run build
+npm run check
+```
+
+## Production preview
+
+```powershell
+npm run preview
+```
+
+This builds the SPA and serves it together with the API at `http://127.0.0.1:8787`. API health remains at `http://127.0.0.1:8787/api/health`.
+
+## SQLite backup
+
+POST to `http://127.0.0.1:8787/api/backup` to create a timestamped copy under `data/backups/`. Backups are local copies only.
+
 ## Phase
 
-Phase 4 is in place. It hardens the full local workflow: import and correct bill history, forecast usage, run local CSM/scope checks, save alerts and reminders, and draft/approve complaints. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.
+Phase 5 is in progress. The app targets reliable local development and production preview with SQLite backups. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.

@@ -1,8 +1,10 @@
 import cors from "cors";
+import fs from "node:fs";
+import path from "node:path";
 import express from "express";
 import type { ConsumerDraft, HealthResponse } from "../shared/types.ts";
 import { getCurrentConsumer, saveHousehold } from "./consumers.ts";
-import { databaseHealth } from "./database.ts";
+import { createDatabaseBackup, databaseHealth } from "./database.ts";
 import { extractLoosePdfText, listSamples, loadSample, parseBillText } from "./services/billParser.ts";
 import { lookupReference } from "./services/pitc.ts";
 import {
@@ -23,6 +25,7 @@ import {
 
 const app = express();
 const port = Number(process.env.PORT ?? 8787);
+const distDir = path.resolve(process.cwd(), "dist");
 
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
@@ -32,7 +35,7 @@ app.get("/api/health", (_req, res) => {
   const body: HealthResponse = {
     ok: db.database === "ok",
     service: "haqguard",
-    phase: 4,
+    phase: 5,
     database: db.database,
     tables: db.tables,
     goal: "Predict the bill before it arrives, warn on the 200-unit line, and audit it against encoded NEPRA rules.",
@@ -165,6 +168,39 @@ app.post("/api/agent-logs", (req, res) => {
   }
 });
 
-app.listen(port, () => {
-  console.log(`HaqGuard API listening on http://127.0.0.1:${port}`);
+app.post("/api/backup", (_req, res) => {
+  try {
+    const backup = createDatabaseBackup();
+    createAgentLog({
+      tool: "database.backup",
+      args: { backupName: backup.backupName },
+      result: { backupCreated: true },
+      ok: true,
+      planner: "local-sqlite-copy",
+    });
+    res.status(201).json({ backupCreated: true, ...backup });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Could not create a database backup." });
+  }
 });
+
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get("*", (_req, res) => {
+    res.sendFile(path.join(distDir, "index.html"));
+  });
+}
+
+const server = app.listen(port, () => {
+  const db = databaseHealth();
+  console.log(`HaqGuard listening on http://127.0.0.1:${port}`);
+  console.log(`Database: ${db.database}; phase: 5`);
+});
+
+function shutdown(signal: string) {
+  console.log(`Received ${signal}; shutting down HaqGuard.`);
+  server.close(() => process.exit(0));
+}
+
+process.once("SIGINT", () => shutdown("SIGINT"));
+process.once("SIGTERM", () => shutdown("SIGTERM"));

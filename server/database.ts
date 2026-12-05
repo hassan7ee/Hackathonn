@@ -111,3 +111,17 @@ export function databaseHealth(): { database: "ok" | "error"; tables: string[] }
     return { database: "error", tables: [] };
   }
 }
+
+export function createDatabaseBackup(): { backupName: string; backupPath: string } {
+  const dbPath = process.env.HAQGUARD_DB ?? path.resolve(process.cwd(), "data", "haqguard.db");
+  if (!fs.existsSync(dbPath)) {
+    throw new Error("SQLite database was not found.");
+  }
+  const backupDir = path.resolve(process.cwd(), "data", "backups");
+  fs.mkdirSync(backupDir, { recursive: true });
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const backupName = `haqguard-${timestamp}.db`;
+  const backupPath = path.join(backupDir, backupName);
+  fs.copyFileSync(dbPath, backupPath);
+  return { backupName, backupPath };
+}
