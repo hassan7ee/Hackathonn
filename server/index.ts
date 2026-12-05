@@ -2,7 +2,7 @@ import cors from "cors";
 import fs from "node:fs";
 import path from "node:path";
 import express from "express";
-import type { ConsumerDraft, HealthResponse } from "../shared/types.ts";
+import type { ConsumerDraft, EmailDeliveryStatus, HealthResponse } from "../shared/types.ts";
 import { deleteCurrentHousehold, getCurrentConsumer, saveHousehold } from "./consumers.ts";
 import {
   createDatabaseBackup,
@@ -15,6 +15,8 @@ import {
 } from "./database.ts";
 import { extractLoosePdfText, listSamples, loadSample, parseBillText } from "./services/billParser.ts";
 import { lookupReference } from "./services/pitc.ts";
+import { getEmailProfile, saveEmailProfile } from "./profile.ts";
+import { isSmtpConfigured, latestEmailDelivery, sendThresholdEmail } from "./services/thresholdEmail.ts";
 import {
   auditCurrentBill,
   approveComplaint,
@@ -32,6 +34,9 @@ import {
   setComplaintTracking,
   setReminderDone,
 } from "./services/household.ts";
+
+const envPath = path.resolve(process.cwd(), ".env");
+if (fs.existsSync(envPath)) process.loadEnvFile(envPath);
 
 const app = express();
 const port = Number(process.env.PORT ?? 8787);
@@ -59,7 +64,7 @@ app.get("/api/health", (_req, res) => {
   const body: HealthResponse = {
     ok: db.database === "ok" && integrity.integrity === "ok" && integrity.foreignKeyViolations === 0,
     service: "haqguard",
-    phase: 13,
+    phase: 14,
     database: db.database,
     tables: db.tables,
     goal: "Predict the bill before it arrives, warn on the 200-unit line, and audit it against encoded NEPRA rules.",
@@ -108,10 +113,44 @@ app.get("/api/consumers/current", (_req, res) => {
   res.json(getCurrentConsumer());
 });
 
-app.post("/api/consumers", (req, res) => {
+app.get("/api/profile", (_req, res) => {
+  res.json(getEmailProfile());
+});
+
+app.put("/api/profile", (req, res) => {
+  const body = req.body as { email?: unknown; emailAlerts?: unknown };
+  if (typeof body.email !== "string" || typeof body.emailAlerts !== "boolean") {
+    res.status(400).json({ error: "Provide an email address and email-alert preference." });
+    return;
+  }
+  try {
+    res.json(saveEmailProfile(body.email, body.emailAlerts));
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Could not save the email profile." });
+  }
+});
+
+app.get("/api/email-delivery", (_req, res) => {
+  res.json({
+    smtpConfigured: isSmtpConfigured(),
+    latest: latestEmailDelivery(),
+  });
+});
+
+app.post("/api/consumers", async (req, res) => {
   try {
     const saved = saveHousehold(req.body as ConsumerDraft);
-    res.status(201).json(saved);
+    let emailDelivery: EmailDeliveryStatus;
+    try {
+      emailDelivery = await sendThresholdEmail(saved, forecastCurrentConsumer());
+    } catch (error) {
+      console.error("HaqGuard could not process the threshold email notification.", error);
+      emailDelivery = {
+        status: "failed",
+        message: "The bill was saved, but email notification status could not be recorded.",
+      };
+    }
+    res.status(201).json({ ...saved, emailDelivery });
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : "Could not save the household." });
   }
@@ -312,7 +351,7 @@ const server = app.listen(port, () => {
   const db = databaseHealth();
   console.log(`HaqGuard listening on http://127.0.0.1:${port}`);
   const integrity = databaseIntegrity();
-  console.log(`Database: ${db.database}; integrity: ${integrity.integrity}; foreign-key violations: ${integrity.foreignKeyViolations}; phase: 13`);
+  console.log(`Database: ${db.database}; integrity: ${integrity.integrity}; foreign-key violations: ${integrity.foreignKeyViolations}; phase: 14`);
 });
 
 function shutdown(signal: string) {

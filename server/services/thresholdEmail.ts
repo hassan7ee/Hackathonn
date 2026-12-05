@@ -1,6 +1,6 @@
+import { randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
-import type { EmailDeliveryStatus, Forecast } from "../../shared/types.ts";
-import type { Consumer } from "../../shared/types.ts";
+import type { Consumer, EmailDeliveryStatus, Forecast } from "../../shared/types.ts";
 import { getEmailProfile } from "../profile.ts";
 import { getDb } from "../database.ts";
 
@@ -42,9 +42,14 @@ export function isSmtpConfigured(): boolean {
 }
 
 export function latestEmailDelivery(): EmailDeliveryStatus | null {
+  const profile = getEmailProfile();
+  if (!profile) return null;
   const row = getDb().prepare(
-    "SELECT status, message, target_month, projected_units FROM email_notifications ORDER BY updated_at DESC LIMIT 1",
-  ).get() as NotificationRow | undefined;
+    `SELECT status, message, target_month, projected_units FROM email_notifications
+     WHERE recipient = ?
+       AND consumer_id = (SELECT id FROM consumers ORDER BY created_at DESC LIMIT 1)
+     ORDER BY updated_at DESC LIMIT 1`,
+  ).get(profile.email) as NotificationRow | undefined;
   if (!row) return null;
   return {
     status: row.status,
@@ -103,35 +108,44 @@ export async function sendThresholdEmail(
     "Applicable charges may change depending on current official tariffs and consumer eligibility. The exact rupee amount is unknown; HaqGuard does not estimate additional charges.",
   ].join("\n\n");
 
+  const transport = nodemailer.createTransport({
+    host: settings.host,
+    port: settings.port,
+    secure: settings.secure,
+    auth: settings.user && settings.password
+      ? { user: settings.user, pass: settings.password }
+      : undefined,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+  });
+  let result: Awaited<ReturnType<typeof transport.sendMail>>;
   try {
-    const transport = nodemailer.createTransport({
-      host: settings.host,
-      port: settings.port,
-      secure: settings.secure,
-      auth: settings.user && settings.password
-        ? { user: settings.user, pass: settings.password }
-        : undefined,
-    });
-    const result = await transport.sendMail({
+    result = await transport.sendMail({
       from: settings.from,
       to: profile.email,
       subject: `HaqGuard usage estimate: possible 200 kWh threshold crossing for ${targetMonth}`,
       text: message,
     });
-    const accepted = result.accepted.some((recipient) =>
-      typeof recipient === "string"
-        ? recipient.toLowerCase() === profile.email
-        : recipient.address.toLowerCase() === profile.email,
-    );
-    if (!accepted) throw new Error("The SMTP server did not accept the recipient address.");
-    recordNotification(consumer.id, targetMonth, profile.email, projectedUnits, "sent", "Accepted by the configured SMTP server.");
-    return makeStatus("sent", "The SMTP server accepted the threshold notice.");
   } catch (error) {
     const messageText = error instanceof Error ? error.message : "SMTP delivery failed.";
     recordNotification(consumer.id, targetMonth, profile.email, projectedUnits, "failed", "Email was not sent. Check SMTP settings and server logs.");
     console.error(`HaqGuard SMTP delivery failed: ${messageText}`);
     return makeStatus("failed", "Email was not sent. Check SMTP settings and the server log.");
   }
+
+  const accepted = result.accepted.some((recipient) =>
+    typeof recipient === "string"
+      ? recipient.toLowerCase() === profile.email
+      : recipient.address.toLowerCase() === profile.email,
+  );
+  if (!accepted) {
+    const status = "The SMTP server did not accept the recipient address.";
+    recordNotification(consumer.id, targetMonth, profile.email, projectedUnits, "failed", status);
+    return makeStatus("failed", "The SMTP server did not accept the recipient address.");
+  }
+  recordNotification(consumer.id, targetMonth, profile.email, projectedUnits, "sent", "Accepted by the configured SMTP server.");
+  return makeStatus("sent", "The SMTP server accepted the threshold notice.");
 }
 
 function recordNotification(
@@ -152,5 +166,5 @@ function recordNotification(
       status = excluded.status,
       message = excluded.message,
       updated_at = excluded.updated_at`,
-  ).run(crypto.randomUUID(), consumerId, targetMonth, recipient, projectedUnits, status, message, now, now);
+  ).run(randomUUID(), consumerId, targetMonth, recipient, projectedUnits, status, message, now, now);
 }

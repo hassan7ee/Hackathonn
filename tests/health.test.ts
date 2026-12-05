@@ -22,6 +22,8 @@ test("sqlite schema is created", () => {
       "reminders",
       "agent_logs",
       "complaints",
+      "user_profile",
+      "email_notifications",
     ]),
   );
 });

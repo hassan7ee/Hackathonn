@@ -1,24 +1,40 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Consumer } from "@shared/types";
+import type { Consumer, EmailProfile, Forecast as ForecastResult } from "@shared/types";
+import RemindersAlerts from "../components/RemindersAlerts";
+
+type EmailDelivery = {
+  smtpConfigured: boolean;
+  latest: { status: string; message: string; targetMonth?: string } | null;
+};
 
 export default function Dashboard() {
   const [consumer, setConsumer] = useState<Consumer | null>(null);
+  const [profile, setProfile] = useState<EmailProfile | null>(null);
+  const [forecast, setForecast] = useState<ForecastResult | null>(null);
+  const [emailDelivery, setEmailDelivery] = useState<EmailDelivery | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/consumers/current")
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Could not load the household.");
-        return response.json() as Promise<Consumer | null>;
-      })
-      .then((body) => {
-        setConsumer(body);
+    Promise.all([
+      fetch("/api/consumers/current"),
+      fetch("/api/profile"),
+      fetch("/api/forecast"),
+      fetch("/api/email-delivery"),
+    ])
+      .then(async ([consumerResponse, profileResponse, forecastResponse, emailResponse]) => {
+        if (!consumerResponse.ok || !profileResponse.ok || !forecastResponse.ok || !emailResponse.ok) {
+          throw new Error("Could not load the household dashboard.");
+        }
+        setConsumer(await consumerResponse.json() as Consumer | null);
+        setProfile(await profileResponse.json() as EmailProfile | null);
+        setForecast(await forecastResponse.json() as ForecastResult);
+        setEmailDelivery(await emailResponse.json() as EmailDelivery);
         setLoaded(true);
       })
       .catch((reason: unknown) => {
-        setError(reason instanceof Error ? reason.message : "API unavailable");
+        setError(reason instanceof Error ? reason.message : "Could not load the household dashboard.");
         setLoaded(true);
       });
   }, []);
@@ -31,13 +47,17 @@ export default function Dashboard() {
     );
     if (!confirmed) return;
     setError(null);
-    const response = await fetch("/api/consumers/current", { method: "DELETE" });
-    if (!response.ok) {
-      const body = await response.json() as { error?: string };
-      setError(body.error ?? "Could not reset the household.");
-      return;
+    try {
+      const response = await fetch("/api/consumers/current", { method: "DELETE" });
+      if (!response.ok) {
+        const body = await response.json() as { error?: string };
+        setError(body.error ?? "Could not reset the household.");
+        return;
+      }
+      window.location.assign("/");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not reset the household.");
     }
-    window.location.assign("/");
   }
 
   return (
@@ -96,19 +116,63 @@ export default function Dashboard() {
             {consumer.billNote && <p className="mt-4 text-sm text-clay">{consumer.billNote}</p>}
           </article>
           <article className="rounded-3xl border border-sand bg-white p-6">
-            <h3 className="text-lg font-semibold">Consumption history</h3>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-semibold">Next-month usage estimate</h3>
+                <p className="mt-1 text-sm text-clay">
+                  {forecast?.targetMonth ? `Target month: ${forecast.targetMonth}` : "Target month unavailable"}
+                  {forecast ? ` · ${forecast.confidence} confidence` : ""}
+                </p>
+              </div>
+              <Link to="/import" className="rounded-full bg-sand px-4 py-2 text-sm font-semibold">Add bill</Link>
+            </div>
+            {!forecast && <p className="mt-4 text-clay">Loading estimate...</p>}
+            {forecast && (
+              <>
+                <p className="mt-4 text-3xl font-semibold">
+                  {forecast.supported && forecast.projectedUnits !== null ? `${forecast.projectedUnits} kWh` : "Unknown"}
+                </p>
+                <p className="mt-2 text-clay">{forecast.message}</p>
+                {forecast.supported && forecast.projectedUnits !== null && (
+                  <p className="mt-3 text-sm text-clay">
+                    {forecast.crosses200
+                      ? "This estimate may cross 200 kWh; applicable charges may change, but the exact rupee amount is unknown."
+                      : "This estimate does not currently cross the 200 kWh warning threshold."}
+                    {" "}Projected bill cost: unknown because no tariff rates are encoded.
+                  </p>
+                )}
+              </>
+            )}
+            {profile && <p className="mt-4 text-sm text-clay">Email warnings: {profile.emailAlerts ? `enabled for ${profile.email}` : "disabled"}.</p>}
+            {emailDelivery && forecast?.crosses200 && emailDelivery.latest?.targetMonth === forecast.targetMonth && (
+              <p role="status" className="mt-3 text-sm text-clay">
+                Email notice ({emailDelivery.latest.status}): {emailDelivery.latest.message}
+              </p>
+            )}
+            {emailDelivery && profile?.emailAlerts && !emailDelivery.smtpConfigured && forecast?.crosses200 && (
+              <p className="mt-2 text-sm text-clay">SMTP is not configured. The in-app estimate remains available; no email was sent.</p>
+            )}
+          </article>
+          <article className="rounded-3xl border border-sand bg-white p-6">
+            <h3 className="text-lg font-semibold">Monthly usage and printed bill amounts</h3>
             <div className="mt-4 grid gap-2">
+              <div className="hidden grid-cols-[4.5rem_1fr_5rem_8rem] gap-3 px-1 text-xs font-semibold uppercase text-clay sm:grid">
+                <span>Month</span><span>Usage</span><span className="text-right">Units</span><span className="text-right">Printed amount</span>
+              </div>
               {consumer.history.map((month) => (
-                <div key={month.month} className="grid grid-cols-[4.5rem_1fr_4rem] items-center gap-3 text-sm">
-                  <span className="font-semibold">{month.month.slice(5)}</span>
+                <div key={month.month} className="grid grid-cols-[3.5rem_1fr_4rem_7rem] items-center gap-3 rounded-xl bg-sand p-2 text-sm sm:grid-cols-[4.5rem_1fr_5rem_8rem]">
+                  <span className="font-semibold">{month.month}</span>
                   <span className="h-3 rounded-full bg-sand">
                     <span className="block h-3 rounded-full bg-pine" style={{ width: `${Math.max(4, (month.units / maxUnits) * 100)}%` }} />
                   </span>
                   <span className="text-right font-semibold">{month.units} kWh</span>
+                  <span className="text-right font-semibold">{month.amount === undefined ? "Unknown" : `PKR ${month.amount.toLocaleString()}`}</span>
                 </div>
               ))}
             </div>
+            <p className="mt-3 text-sm text-clay">Amounts are copied from the saved bill. Missing printed amounts remain unknown; no bill cost is calculated.</p>
           </article>
+          <RemindersAlerts forecast={forecast} />
         </>
       )}
     </section>

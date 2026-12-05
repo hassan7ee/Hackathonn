@@ -2,6 +2,8 @@ import { expect, test } from "vitest";
 import { deleteCurrentHousehold, getCurrentConsumer, saveHousehold } from "../server/consumers.ts";
 import { loadSample, parseBillText } from "../server/services/billParser.ts";
 import { lookupReference } from "../server/services/pitc.ts";
+import { getEmailProfile, saveEmailProfile } from "../server/profile.ts";
+import { sendThresholdEmail } from "../server/services/thresholdEmail.ts";
 import {
   approveComplaint,
   auditCurrentBill,
@@ -71,8 +73,70 @@ test("forecast uses saved history and low confidence for fewer than 3 months", (
   const forecast = forecastCurrentConsumer();
   expect(forecast.supported).toBe(true);
   expect(forecast.confidence).toBe("low");
+  expect(forecast.message).toMatch(/confidence is low/i);
   expect(forecast.costStatus).toBe("unknown");
   expect(forecast.projectedUnits).not.toBeNull();
+  expect(forecast.targetMonth).toBe("2026-12");
+});
+
+test("unsupported categories never receive a usage or cost prediction", () => {
+  const draft = loadSample("peshawar-normal");
+  saveHousehold({ ...draft, category: "unsupported" });
+  const forecast = forecastCurrentConsumer();
+  expect(forecast.supported).toBe(false);
+  expect(forecast.projectedUnits).toBeNull();
+  expect(forecast.projectedCostPkr).toBeNull();
+  expect(forecast.costStatus).toBe("unknown");
+});
+
+test("email profile validates and persists a normalized local email", () => {
+  expect(() => saveEmailProfile("not-an-email", true)).toThrow(/valid email/i);
+  const profile = saveEmailProfile("  Household@Example.com ", false);
+  expect(profile.email).toBe("household@example.com");
+  expect(profile.emailAlerts).toBe(false);
+  expect(getEmailProfile()?.email).toBe("household@example.com");
+});
+
+test("threshold email remains disabled for fictional sample bills", async () => {
+  const draft = loadSample("peshawar-prorata");
+  const consumer = saveHousehold({
+    ...draft,
+    history: draft.history.map((month) => ({ ...month, units: 250 })),
+  });
+  saveEmailProfile("household@example.com", true);
+  const result = await sendThresholdEmail(consumer, forecastCurrentConsumer());
+  expect(result.status).toBe("not-needed");
+  expect(result.message).toMatch(/fictional sample/i);
+});
+
+test("threshold email reports missing SMTP configuration instead of claiming delivery", async () => {
+  const priorHost = process.env.SMTP_HOST;
+  const priorFrom = process.env.SMTP_FROM;
+  const priorUser = process.env.SMTP_USER;
+  const priorPass = process.env.SMTP_PASS;
+  process.env.SMTP_HOST = "";
+  process.env.SMTP_FROM = "";
+  process.env.SMTP_USER = "";
+  process.env.SMTP_PASS = "";
+  try {
+    const draft = loadSample("peshawar-normal");
+    const consumer = saveHousehold({
+      ...draft,
+      fictional: false,
+      history: draft.history.slice(-3).map((month) => ({ ...month, units: 250 })),
+    });
+    saveEmailProfile("household@example.com", true);
+    const result = await sendThresholdEmail(consumer, forecastCurrentConsumer());
+    expect(result.status).toBe("not-configured");
+    expect(result.message).toMatch(/no email was sent/i);
+    expect(result.targetMonth).toBe("2026-12");
+    expect(result.projectedUnits).toBe(250);
+  } finally {
+    restoreEnv("SMTP_HOST", priorHost);
+    restoreEnv("SMTP_FROM", priorFrom);
+    restoreEnv("SMTP_USER", priorUser);
+    restoreEnv("SMTP_PASS", priorPass);
+  }
 });
 
 test("audit marks scope and tariff data without inventing rupee amounts", () => {
@@ -155,3 +219,8 @@ test("saved alerts and reminders can be deleted", () => {
   expect(() => deleteAlert("missing-alert")).toThrow(/not found/i);
   expect(() => deleteReminder("missing-reminder")).toThrow(/not found/i);
 });
+
+function restoreEnv(name: string, value: string | undefined): void {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}

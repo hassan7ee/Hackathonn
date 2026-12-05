@@ -1,12 +1,10 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import type { ConsumerDraft, ReferenceLookup } from "@shared/types";
 import BillEditor from "../components/BillEditor";
 
 type Method = "sample" | "upload" | "reference";
 
 export default function Onboarding() {
-  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [method, setMethod] = useState<Method>("sample");
   const [draft, setDraft] = useState<ConsumerDraft | null>(null);
@@ -148,7 +146,7 @@ export default function Onboarding() {
       setError(body.error ?? "Could not save.");
       return;
     }
-    navigate("/");
+    window.location.assign("/");
   }
 
   const methods: Array<[Method, string]> = [

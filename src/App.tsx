@@ -1,21 +1,56 @@
-import { NavLink, Route, Routes } from "react-router-dom";
-import AgentActivity from "./pages/AgentActivity";
+import { useEffect, useState } from "react";
+import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import BillAudit from "./pages/BillAudit";
 import Complaints from "./pages/Complaints";
 import Dashboard from "./pages/Dashboard";
-import Forecast from "./pages/Forecast";
+import DataPrivacy from "./pages/DataPrivacy";
 import Onboarding from "./pages/Onboarding";
+import Registration from "./pages/Registration";
+import type { Consumer, EmailProfile } from "@shared/types";
 
 const links = [
   ["/", "Dashboard"],
   ["/import", "Import bill"],
-  ["/forecast", "Forecast"],
   ["/audit", "Bill audit"],
   ["/complaints", "Complaints"],
-  ["/agent", "Agent activity"],
+  ["/data", "Data & privacy"],
 ] as const;
 
 export default function App() {
+  const [profile, setProfile] = useState<EmailProfile | null>(null);
+  const [consumer, setConsumer] = useState<Consumer | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([fetch("/api/profile"), fetch("/api/consumers/current")])
+      .then(async ([profileResponse, consumerResponse]) => {
+        if (!profileResponse.ok || !consumerResponse.ok) throw new Error("Could not load local household data.");
+        setProfile(await profileResponse.json() as EmailProfile | null);
+        setConsumer(await consumerResponse.json() as Consumer | null);
+      })
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load local household data."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return <main className="mx-auto max-w-xl px-4 py-12 text-clay">Loading local household data...</main>;
+  }
+  if (error) {
+    return <main className="mx-auto max-w-xl px-4 py-12"><p role="alert" className="text-clay">{error}</p></main>;
+  }
+  if (!profile) {
+    return <Routes>
+      <Route path="*" element={<Registration onRegistered={setProfile} />} />
+    </Routes>;
+  }
+  if (!consumer) {
+    return <Routes>
+      <Route path="/import" element={<Onboarding />} />
+      <Route path="*" element={<Navigate to="/import" replace />} />
+    </Routes>;
+  }
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-sand bg-white/70">
@@ -47,10 +82,11 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/import" element={<Onboarding />} />
-          <Route path="/forecast" element={<Forecast />} />
           <Route path="/audit" element={<BillAudit />} />
           <Route path="/complaints" element={<Complaints />} />
-          <Route path="/agent" element={<AgentActivity />} />
+          <Route path="/data" element={<DataPrivacy />} />
+          <Route path="/register" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
     </div>

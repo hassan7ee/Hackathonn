@@ -66,6 +66,7 @@ export function saveHousehold(draft: ConsumerDraft): Consumer {
   try {
     db.exec("DELETE FROM readings");
     db.exec("DELETE FROM bills");
+    db.exec("DELETE FROM email_notifications");
     db.exec("DELETE FROM consumers");
     db.prepare(
       `INSERT INTO consumers (
@@ -167,6 +168,7 @@ export function deleteCurrentHousehold(): { deleted: true } {
       db.prepare("DELETE FROM reminders WHERE consumer_id = ?").run(consumer.id);
       db.prepare("DELETE FROM complaints WHERE consumer_id = ?").run(consumer.id);
       db.prepare("DELETE FROM agent_logs WHERE consumer_id = ?").run(consumer.id);
+      db.prepare("DELETE FROM email_notifications WHERE consumer_id = ?").run(consumer.id);
       db.prepare("DELETE FROM consumers WHERE id = ?").run(consumer.id);
     }
     db.exec("COMMIT");
