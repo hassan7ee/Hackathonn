@@ -42,4 +42,4 @@ Backups can be downloaded or deleted from the Agent activity page after confirma
 
 ## Phase
 
-Phase 9 is in progress. The app includes integrity-validated local backup creation, listing, download, confirmed restore, rollback safety, and confirmed deletion. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.
+Phase 10 is in progress. The app validates bill history before saving, including month format, duplicate months, units, readings, printed amounts, and multiplying factors. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.

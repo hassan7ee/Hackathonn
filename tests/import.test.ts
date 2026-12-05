@@ -99,3 +99,29 @@ test("complaint draft requires text and approval before tracking", () => {
   expect(approved.approvedAt).not.toBeNull();
   expect(setComplaintTracking(draft.id, "PESCO-123").trackingNumber).toBe("PESCO-123");
 });
+
+test("household save rejects duplicate and invalid billing history", () => {
+  const base = loadSample("peshawar-normal");
+  expect(() => saveHousehold({
+    ...base,
+    history: [
+      { month: "2026-10", multiplyingFactor: 1, units: 100 },
+      { month: "2026-10", multiplyingFactor: 1, units: 105 },
+    ],
+  })).toThrow(/more than once/i);
+
+  expect(() => saveHousehold({
+    ...base,
+    history: [{ month: "oct-2026", multiplyingFactor: 1, units: 100 }],
+  })).toThrow(/YYYY-MM/i);
+
+  expect(() => saveHousehold({
+    ...base,
+    history: [{ month: "2026-10", multiplyingFactor: 0, units: 100 }],
+  })).toThrow(/multiplying factor/i);
+
+  expect(() => saveHousehold({
+    ...base,
+    history: [{ month: "2026-10", multiplyingFactor: 1, units: -5 }],
+  })).toThrow(/invalid units/i);
+});

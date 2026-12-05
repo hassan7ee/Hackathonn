@@ -1,12 +1,12 @@
-Phase 9 is complete.
+Phase 10 is complete.
 
 What was completed:
-- Added confirmation-gated local backup deletion.
-- Added DELETE /api/backups/:name.
-- Added named-backup deletion and agent activity logging.
-- Added tests preventing traversal names and verifying deletion.
-- Updated health and startup metadata to report Phase 9.
-- 14 tests pass.
+- Added save-time billing history validation.
+- Rejected duplicate months and invalid YYYY-MM dates.
+- Rejected invalid units, readings, amounts, adjustments, cycle days, and multiplying factors.
+- Added household validation tests.
+- Updated health and startup metadata to report Phase 10.
+- 15 tests pass.
 - Client/server type checks pass.
 - Production build passes.
 - Verified corrupt restores are rejected while database health remains OK.

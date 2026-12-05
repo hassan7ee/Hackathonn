@@ -42,7 +42,7 @@ app.get("/api/health", (_req, res) => {
   const body: HealthResponse = {
     ok: db.database === "ok",
     service: "haqguard",
-    phase: 9,
+    phase: 10,
     database: db.database,
     tables: db.tables,
     goal: "Predict the bill before it arrives, warn on the 200-unit line, and audit it against encoded NEPRA rules.",
@@ -250,7 +250,7 @@ if (fs.existsSync(distDir)) {
 const server = app.listen(port, () => {
   const db = databaseHealth();
   console.log(`HaqGuard listening on http://127.0.0.1:${port}`);
-  console.log(`Database: ${db.database}; phase: 9`);
+  console.log(`Database: ${db.database}; phase: 10`);
 });
 
 function shutdown(signal: string) {

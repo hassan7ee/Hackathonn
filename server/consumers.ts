@@ -36,6 +36,12 @@ export function saveHousehold(draft: ConsumerDraft): Consumer {
     throw new Error("Add at least one billing month before saving.");
   }
 
+  validateBillingHistory(draft.history);
+  if (draft.sanctionedLoadKw !== undefined
+    && (!Number.isFinite(draft.sanctionedLoadKw) || draft.sanctionedLoadKw < 0)) {
+    throw new Error("Sanctioned load must be a non-negative number.");
+  }
+
   const history = [...draft.history].sort((a, b) => a.month.localeCompare(b.month));
   const consecutive = consecutiveAtOrBelow200(history);
   const consumer: Consumer = {
@@ -179,4 +185,47 @@ function boolToSql(value: boolean | null): number | null {
 function sqlToBool(value: number | null): boolean | null {
   if (value === null) return null;
   return value === 1;
+}
+
+function validateBillingHistory(history: BillingMonth[]): void {
+  const seenMonths = new Set<string>();
+
+  for (const month of history) {
+    if (!/^\d{4}-\d{2}$/.test(month.month)) {
+      throw new Error("Each billing month must use YYYY-MM format.");
+    }
+    if (seenMonths.has(month.month)) {
+      throw new Error(`Month ${month.month} appears more than once.`);
+    }
+    seenMonths.add(month.month);
+
+    if (!Number.isFinite(month.units) || month.units < 0) {
+      throw new Error(`Month ${month.month} has invalid units.`);
+    }
+    if (!Number.isFinite(month.multiplyingFactor) || month.multiplyingFactor <= 0) {
+      throw new Error(`Month ${month.month} has an invalid multiplying factor.`);
+    }
+    if (month.previousReading !== undefined
+      && (!Number.isFinite(month.previousReading) || month.previousReading < 0)) {
+      throw new Error(`Month ${month.month} has an invalid previous reading.`);
+    }
+    if (month.currentReading !== undefined
+      && (!Number.isFinite(month.currentReading) || month.currentReading < 0)) {
+      throw new Error(`Month ${month.month} has an invalid current reading.`);
+    }
+    if (month.previousReading !== undefined
+      && month.currentReading !== undefined
+      && month.currentReading < month.previousReading) {
+      throw new Error(`Month ${month.month} has a current reading below the previous reading.`);
+    }
+    if (month.amount !== undefined && (!Number.isFinite(month.amount) || month.amount < 0)) {
+      throw new Error(`Month ${month.month} has an invalid printed amount.`);
+    }
+    if (month.adjustments !== undefined && !Number.isFinite(month.adjustments)) {
+      throw new Error(`Month ${month.month} has invalid adjustments.`);
+    }
+    if (month.days !== undefined && (!Number.isInteger(month.days) || month.days <= 0)) {
+      throw new Error(`Month ${month.month} has invalid billing-cycle days.`);
+    }
+  }
 }
