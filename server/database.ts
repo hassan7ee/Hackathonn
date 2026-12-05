@@ -157,22 +157,66 @@ export function restoreDatabaseBackup(backupName: string): { backupName: string;
 
   const dbPath = process.env.HAQGUARD_DB ?? path.resolve(process.cwd(), "data", "haqguard.db");
   const restorePath = `${dbPath}.restore-${process.pid}`;
+  const previousPath = `${dbPath}.pre-restore-${process.pid}`;
+  let rollbackBackupName: string | null = null;
 
   closeDatabase();
   try {
+    validateDatabaseIntegrity(backupPath);
     fs.copyFileSync(backupPath, restorePath);
-    fs.copyFileSync(restorePath, dbPath);
+    validateDatabaseIntegrity(restorePath);
+
+    if (fs.existsSync(dbPath)) {
+      const backupDir = path.resolve(process.cwd(), "data", "backups");
+      fs.mkdirSync(backupDir, { recursive: true });
+      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+      rollbackBackupName = `haqguard-pre-restore-${timestamp}.db`;
+      fs.copyFileSync(dbPath, path.join(backupDir, rollbackBackupName));
+      fs.renameSync(dbPath, previousPath);
+    }
+
+    try {
+      fs.renameSync(restorePath, dbPath);
+    } catch (error) {
+      if (fs.existsSync(previousPath)) fs.renameSync(previousPath, dbPath);
+      throw error;
+    }
+
+    const restoredDb = getDb();
+    restoredDb.exec(SCHEMA);
+    validateDatabaseIntegrity(dbPath);
+  } catch (error) {
+    closeDatabase();
+    if (fs.existsSync(previousPath)) {
+      if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
+      fs.renameSync(previousPath, dbPath);
+      getDb();
+    }
+    throw error;
   } finally {
     if (fs.existsSync(restorePath)) fs.unlinkSync(restorePath);
-  }
-
-  const restoredDb = getDb();
-  const integrity = restoredDb.prepare("PRAGMA integrity_check").get() as { integrity_check: string } | undefined;
-  if (integrity?.integrity_check !== "ok") {
-    throw new Error("The selected backup failed SQLite integrity validation.");
+    if (fs.existsSync(previousPath)) fs.unlinkSync(previousPath);
   }
 
   return { backupName, restored: true };
+}
+
+function validateDatabaseIntegrity(databasePath: string): void {
+  if (!fs.existsSync(databasePath)) throw new Error("SQLite database was not found.");
+
+  let validationDb: DatabaseSync | null = null;
+  try {
+    validationDb = new DatabaseSync(databasePath);
+    const integrity = validationDb.prepare("PRAGMA integrity_check").get() as { integrity_check: string } | undefined;
+    if (integrity?.integrity_check !== "ok") {
+      throw new Error("The selected backup failed SQLite integrity validation.");
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("SQLite integrity validation")) throw error;
+    throw new Error("The selected backup failed SQLite integrity validation.");
+  } finally {
+    if (validationDb) validationDb.close();
+  }
 }
 
 export function closeDatabase(): void {

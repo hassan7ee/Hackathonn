@@ -37,8 +37,8 @@ This builds the SPA and serves it together with the API at `http://127.0.0.1:878
 
 POST to `http://127.0.0.1:8787/api/backup` to create a timestamped copy under `data/backups/`. Backups are local copies only.
 The Agent activity page lists local backups and lets you create or download them.
-Restoring a backup replaces the current local SQLite database after a confirmation and integrity check.
+Restoring a backup validates the file before replacement, creates a pre-restore safety copy, and rolls back if validation or installation fails.
 
 ## Phase
 
-Phase 7 is in progress. The app includes local backup creation, listing, download, and confirmed restore in the production UI. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.
+Phase 8 is in progress. The app includes integrity-validated local backup creation, listing, download, confirmed restore, and pre-restore rollback safety. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.

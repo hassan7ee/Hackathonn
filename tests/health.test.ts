@@ -41,3 +41,19 @@ test("sqlite backup restore validates and restores a local copy", () => {
   });
   expect(databaseHealth().database).toBe("ok");
 });
+
+test("corrupt backup restore leaves the live database usable", () => {
+  const corruptName = "haqguard-test-corrupt.db";
+  const corruptPath = getDatabaseBackupPath(corruptName);
+  const backupDir = fs.existsSync("data/backups") ? "data/backups" : "data";
+  const targetPath = corruptPath ?? `${backupDir}/${corruptName}`;
+  fs.mkdirSync(backupDir, { recursive: true });
+  fs.writeFileSync(targetPath, "not a sqlite database");
+
+  try {
+    expect(() => restoreDatabaseBackup(corruptName)).toThrow(/integrity/i);
+  } finally {
+    if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
+  }
+  expect(databaseHealth().database).toBe("ok");
+});
