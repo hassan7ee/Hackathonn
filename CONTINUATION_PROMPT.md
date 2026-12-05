@@ -1,12 +1,12 @@
-Phase 8 is complete.
+Phase 9 is complete.
 
 What was completed:
-- Made restore validate backups before replacing the live SQLite database.
-- Added a pre-restore rollback copy for failed or successful replacements.
-- Added rollback after restore installation or integrity failures.
-- Added corrupt-backup coverage proving the live database remains usable.
-- Updated health and startup metadata to report Phase 8.
-- 13 tests pass.
+- Added confirmation-gated local backup deletion.
+- Added DELETE /api/backups/:name.
+- Added named-backup deletion and agent activity logging.
+- Added tests preventing traversal names and verifying deletion.
+- Updated health and startup metadata to report Phase 9.
+- 14 tests pass.
 - Client/server type checks pass.
 - Production build passes.
 - Verified corrupt restores are rejected while database health remains OK.

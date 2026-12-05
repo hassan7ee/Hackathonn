@@ -151,6 +151,14 @@ export function getDatabaseBackupPath(backupName: string): string | null {
   return fs.existsSync(backupPath) ? backupPath : null;
 }
 
+export function deleteDatabaseBackup(backupName: string): { backupName: string; deleted: true } {
+  const backupPath = getDatabaseBackupPath(backupName);
+  if (!backupPath) throw new Error("Backup not found.");
+
+  fs.unlinkSync(backupPath);
+  return { backupName, deleted: true };
+}
+
 export function restoreDatabaseBackup(backupName: string): { backupName: string; restored: true } {
   const backupPath = getDatabaseBackupPath(backupName);
   if (!backupPath) throw new Error("Backup not found.");

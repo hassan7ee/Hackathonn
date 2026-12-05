@@ -63,6 +63,27 @@ export default function AgentActivity() {
     }
   }
 
+  async function deleteBackup(backupName: string) {
+    const confirmed = window.confirm(`Delete "${backupName}" from local storage? This cannot be undone.`);
+    if (!confirmed) return;
+
+    setCreatingBackup(true);
+    setBackupError(null);
+    try {
+      const response = await fetch(`/api/backups/${encodeURIComponent(backupName)}`, { method: "DELETE" });
+      const body = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(body.error ?? "Could not delete backup.");
+      await reloadBackups();
+      fetch("/api/agent-logs")
+        .then((logResponse) => logResponse.json() as Promise<AgentLog[]>)
+        .then(setLogs);
+    } catch (reason) {
+      setBackupError(reason instanceof Error ? reason.message : "Could not delete backup.");
+    } finally {
+      setCreatingBackup(false);
+    }
+  }
+
   return (
     <section className="grid gap-6">
       <article className="rounded-3xl border border-sand bg-white p-6">
@@ -86,6 +107,7 @@ export default function AgentActivity() {
               <div className="flex flex-wrap gap-2">
                 <a className="rounded-full bg-white px-4 py-2 text-sm font-semibold" href={`/api/backups/${encodeURIComponent(backup.backupName)}`} download={backup.backupName}>Download</a>
                 <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold disabled:opacity-60" disabled={creatingBackup} onClick={() => void restoreBackup(backup.backupName)}>Restore</button>
+                <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-clay disabled:opacity-60" disabled={creatingBackup} onClick={() => void deleteBackup(backup.backupName)}>Delete</button>
               </div>
             </article>
           ))}

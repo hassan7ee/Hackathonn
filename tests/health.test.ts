@@ -3,6 +3,7 @@ import fs from "node:fs";
 import {
   createDatabaseBackup,
   databaseHealth,
+  deleteDatabaseBackup,
   getDatabaseBackupPath,
   listDatabaseBackups,
   restoreDatabaseBackup,
@@ -56,4 +57,14 @@ test("corrupt backup restore leaves the live database usable", () => {
     if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
   }
   expect(databaseHealth().database).toBe("ok");
+});
+
+test("sqlite backup delete removes only a named local backup", () => {
+  const backup = createDatabaseBackup();
+  expect(deleteDatabaseBackup(backup.backupName)).toEqual({
+    backupName: backup.backupName,
+    deleted: true,
+  });
+  expect(fs.existsSync(backup.backupPath)).toBe(false);
+  expect(() => deleteDatabaseBackup("../../haqguard.db")).toThrow(/not found/i);
 });
