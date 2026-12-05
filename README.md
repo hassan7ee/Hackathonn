@@ -18,4 +18,4 @@ Copy `.env.example` to `.env` when you add an AI or OCR key. The app runs withou
 
 ## Phase
 
-Phase 2 is in place. Import a bill from a sample, pasted text, a text or PDF file, a reference number (official portal handoff only), or manual entry. Correct the fields, save, and the dashboard shows that history.
+Phase 4 is in place. It hardens the full local workflow: import and correct bill history, forecast usage, run local CSM/scope checks, save alerts and reminders, and draft/approve complaints. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.

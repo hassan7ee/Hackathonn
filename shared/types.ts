@@ -48,3 +48,73 @@ export type ReferenceLookup = {
   portalUrl: string;
   referenceNumber: string;
 };
+
+export type Forecast = {
+  supported: boolean;
+  confidence: "low" | "medium" | "high";
+  historyMonths: number;
+  averageUnits: number | null;
+  projectedUnits: number | null;
+  projectedCostPkr: number | null;
+  costStatus: "unknown";
+  crosses200: boolean;
+  thresholdUnits: number;
+  message: string;
+};
+
+export type AuditCheck = {
+  id: string;
+  title: string;
+  status: "pass" | "warning" | "unsupported" | "unknown";
+  message: string;
+};
+
+export type BillAudit = {
+  supported: boolean;
+  month: string | null;
+  printedUnits: number | null;
+  printedAmountPkr: number | null;
+  checks: AuditCheck[];
+};
+
+export type AlertItem = {
+  id: string;
+  consumerId: string | null;
+  title: string;
+  body: string;
+  severity: "info" | "warning" | "critical";
+  createdAt: string;
+};
+
+export type ReminderItem = {
+  id: string;
+  consumerId: string | null;
+  title: string;
+  dueAt: string;
+  kind: "bill-review" | "meter-check" | "other";
+  done: boolean;
+  createdAt: string;
+};
+
+export type ComplaintDraft = {
+  id: string;
+  consumerId: string;
+  status: "draft" | "approved";
+  english: string | null;
+  urdu: string | null;
+  clauseId: string | null;
+  trackingNumber: string | null;
+  createdAt: string;
+  approvedAt: string | null;
+};
+
+export type AgentLog = {
+  id: string;
+  consumerId: string | null;
+  tool: string;
+  args: unknown;
+  result: unknown;
+  ok: boolean;
+  planner: string | null;
+  createdAt: string;
+};

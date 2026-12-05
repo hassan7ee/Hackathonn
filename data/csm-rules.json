@@ -1,0 +1,34 @@
+{
+  "version": "1",
+  "scope": "PESCO residential non-ToU",
+  "rules": [
+    {
+      "id": "threshold-200",
+      "title": "200-unit usage threshold",
+      "category": "consumer-monitoring",
+      "description": "HaqGuard treats 200 kWh as the household warning threshold.",
+      "field": "units",
+      "operator": "greater_than",
+      "value": 200,
+      "severity": "warning"
+    },
+    {
+      "id": "traditional-meter",
+      "title": "Traditional meter scope",
+      "category": "scope",
+      "description": "The forecast and audit apply only to a traditional meter.",
+      "field": "meterType",
+      "expected": "traditional",
+      "severity": "unsupported"
+    },
+    {
+      "id": "residential-non-tou",
+      "title": "PESCO residential non-ToU scope",
+      "category": "scope",
+      "description": "The forecast and audit apply only to PESCO residential non-ToU supply.",
+      "field": "category",
+      "expected": "residential-non-tou",
+      "severity": "unsupported"
+    }
+  ]
+}

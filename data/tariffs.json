@@ -1,0 +1,8 @@
+{
+  "version": "1",
+  "scope": "PESCO residential non-ToU",
+  "status": "unknown",
+  "currency": "PKR",
+  "bands": [],
+  "note": "No tariff amounts are encoded. Rupee calculations remain unknown until authoritative tariff rates are added."
+}

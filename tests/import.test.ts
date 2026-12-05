@@ -2,6 +2,15 @@ import { expect, test } from "vitest";
 import { getCurrentConsumer, saveHousehold } from "../server/consumers.ts";
 import { loadSample, parseBillText } from "../server/services/billParser.ts";
 import { lookupReference } from "../server/services/pitc.ts";
+import {
+  approveComplaint,
+  auditCurrentBill,
+  createComplaint,
+  createReminder,
+  forecastCurrentConsumer,
+  getReminders,
+  setComplaintTracking,
+} from "../server/services/household.ts";
 
 const pasted = `
 NAME: Amina Khan
@@ -47,4 +56,46 @@ test("saving the sample populates the current household", () => {
   expect(current?.name).toBe("Amina Khan");
   expect(current?.history).toHaveLength(12);
   expect(current?.consecutiveMonthsAtOrBelow200).toBe(12);
+});
+
+test("forecast uses saved history and low confidence for fewer than 3 months", () => {
+  saveHousehold({
+    ...loadSample("peshawar-normal"),
+    history: loadSample("peshawar-normal").history.slice(-2),
+  });
+  const forecast = forecastCurrentConsumer();
+  expect(forecast.supported).toBe(true);
+  expect(forecast.confidence).toBe("low");
+  expect(forecast.costStatus).toBe("unknown");
+  expect(forecast.projectedUnits).not.toBeNull();
+});
+
+test("audit marks scope and tariff data without inventing rupee amounts", () => {
+  saveHousehold(loadSample("peshawar-prorata"));
+  const audit = auditCurrentBill();
+  expect(audit.supported).toBe(true);
+  expect(audit.printedUnits).toBe(208);
+  expect(audit.checks.find((check) => check.id === "threshold-200")?.status).toBe("warning");
+  expect(audit.checks.find((check) => check.id === "tariff-rates")?.status).toBe("unknown");
+});
+
+test("reminders persist in SQLite", () => {
+  const reminder = createReminder({
+    title: "Check next bill",
+    dueAt: "2026-12-10T10:00:00",
+    kind: "bill-review",
+  });
+  expect(getReminders().some((item) => item.id === reminder.id)).toBe(true);
+});
+
+test("complaint draft requires text and approval before tracking", () => {
+  saveHousehold(loadSample("peshawar-normal"));
+  expect(() => createComplaint({ english: " ", urdu: "" })).toThrow(/text/i);
+  const draft = createComplaint({ english: "Please review the latest bill." });
+  expect(draft.status).toBe("draft");
+  expect(() => setComplaintTracking(draft.id, "PESCO-123")).toThrow(/approve/i);
+  const approved = approveComplaint(draft.id);
+  expect(approved.status).toBe("approved");
+  expect(approved.approvedAt).not.toBeNull();
+  expect(setComplaintTracking(draft.id, "PESCO-123").trackingNumber).toBe("PESCO-123");
 });
