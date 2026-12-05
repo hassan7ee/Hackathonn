@@ -118,3 +118,9 @@ export type AgentLog = {
   planner: string | null;
   createdAt: string;
 };
+
+export type BackupInfo = {
+  backupName: string;
+  createdAt: string;
+  sizeBytes: number;
+};

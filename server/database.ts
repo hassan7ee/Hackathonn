@@ -125,3 +125,28 @@ export function createDatabaseBackup(): { backupName: string; backupPath: string
   fs.copyFileSync(dbPath, backupPath);
   return { backupName, backupPath };
 }
+
+export function listDatabaseBackups(): { backupName: string; createdAt: string; sizeBytes: number }[] {
+  const backupDir = path.resolve(process.cwd(), "data", "backups");
+  if (!fs.existsSync(backupDir)) return [];
+
+  return fs.readdirSync(backupDir)
+    .filter((name) => /^haqguard-.+\.db$/.test(name))
+    .map((backupName) => {
+      const backupPath = path.join(backupDir, backupName);
+      const stat = fs.statSync(backupPath);
+      return {
+        backupName,
+        createdAt: stat.mtime.toISOString(),
+        sizeBytes: stat.size,
+      };
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function getDatabaseBackupPath(backupName: string): string | null {
+  if (!/^haqguard-.+\.db$/.test(backupName)) return null;
+  const backupDir = path.resolve(process.cwd(), "data", "backups");
+  const backupPath = path.join(backupDir, backupName);
+  return fs.existsSync(backupPath) ? backupPath : null;
+}

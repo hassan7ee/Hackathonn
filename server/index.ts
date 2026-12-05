@@ -4,7 +4,12 @@ import path from "node:path";
 import express from "express";
 import type { ConsumerDraft, HealthResponse } from "../shared/types.ts";
 import { getCurrentConsumer, saveHousehold } from "./consumers.ts";
-import { createDatabaseBackup, databaseHealth } from "./database.ts";
+import {
+  createDatabaseBackup,
+  databaseHealth,
+  getDatabaseBackupPath,
+  listDatabaseBackups,
+} from "./database.ts";
 import { extractLoosePdfText, listSamples, loadSample, parseBillText } from "./services/billParser.ts";
 import { lookupReference } from "./services/pitc.ts";
 import {
@@ -35,7 +40,7 @@ app.get("/api/health", (_req, res) => {
   const body: HealthResponse = {
     ok: db.database === "ok",
     service: "haqguard",
-    phase: 5,
+    phase: 6,
     database: db.database,
     tables: db.tables,
     goal: "Predict the bill before it arrives, warn on the 200-unit line, and audit it against encoded NEPRA rules.",
@@ -184,6 +189,19 @@ app.post("/api/backup", (_req, res) => {
   }
 });
 
+app.get("/api/backups", (_req, res) => {
+  res.json(listDatabaseBackups());
+});
+
+app.get("/api/backups/:name", (req, res) => {
+  const backupPath = getDatabaseBackupPath(req.params.name);
+  if (!backupPath) {
+    res.status(404).json({ error: "Backup not found." });
+    return;
+  }
+  res.download(backupPath, req.params.name);
+});
+
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
   app.get("*", (_req, res) => {
@@ -194,7 +212,7 @@ if (fs.existsSync(distDir)) {
 const server = app.listen(port, () => {
   const db = databaseHealth();
   console.log(`HaqGuard listening on http://127.0.0.1:${port}`);
-  console.log(`Database: ${db.database}; phase: 5`);
+  console.log(`Database: ${db.database}; phase: 6`);
 });
 
 function shutdown(signal: string) {

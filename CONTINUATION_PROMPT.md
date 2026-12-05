@@ -1,14 +1,13 @@
-Phase 5 is complete.
+Phase 6 is complete.
 
 What was completed:
-- Added production/static SPA serving with API fallback for client routes.
-- Added timestamped local SQLite backup support at POST /api/backup.
-- Added package scripts for typecheck, combined validation, and production preview.
-- Updated health metadata and startup diagnostics to report Phase 5.
-- Added graceful SIGINT/SIGTERM shutdown handling.
-- Added backup coverage to the test suite.
-- Updated README and .gitignore for production preview and local backups.
-- Verified the production server on port 8787 and SPA route fallback.
+- Added backup listing and download endpoints with path-validation.
+- Added a local backup panel to the Agent activity page.
+- Added backup creation and download from the production UI.
+- Recorded backup operations in agent activity.
+- Updated health and startup metadata to report Phase 6.
+- Expanded SQLite backup tests for listing and safe path handling.
+- Restored npm dependencies.
 - 11 tests pass.
 - Client/server type checks pass.
 - Production build passes.
