@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import type { AgentLog, BackupInfo } from "@shared/types";
+import type { AgentLog, BackupInfo, DatabaseIntegrity } from "@shared/types";
 
 export default function AgentActivity() {
   const [logs, setLogs] = useState<AgentLog[]>([]);
   const [backups, setBackups] = useState<BackupInfo[]>([]);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [creatingBackup, setCreatingBackup] = useState(false);
+  const [integrity, setIntegrity] = useState<DatabaseIntegrity | null>(null);
+  const [integrityError, setIntegrityError] = useState<string | null>(null);
 
   async function reloadBackups() {
     const response = await fetch("/api/backups");
@@ -13,10 +15,26 @@ export default function AgentActivity() {
     setBackups(await response.json() as BackupInfo[]);
   }
 
+  async function checkIntegrity() {
+    setIntegrityError(null);
+    try {
+      const response = await fetch("/api/database/integrity");
+      const body = await response.json() as DatabaseIntegrity & { error?: string };
+      setIntegrity(body);
+      if (!response.ok) setIntegrityError(body.error ?? "Database integrity check found a problem.");
+      await reloadLogs();
+    } catch (reason) {
+      setIntegrityError(reason instanceof Error ? reason.message : "Could not check database integrity.");
+    }
+  }
+
+  async function reloadLogs() {
+    const response = await fetch("/api/agent-logs");
+    if (response.ok) setLogs(await response.json() as AgentLog[]);
+  }
+
   useEffect(() => {
-    fetch("/api/agent-logs")
-      .then((response) => response.json() as Promise<AgentLog[]>)
-      .then(setLogs);
+    void reloadLogs();
     void reloadBackups().catch((reason: unknown) => {
       setBackupError(reason instanceof Error ? reason.message : "Could not load backups.");
     });
@@ -86,6 +104,27 @@ export default function AgentActivity() {
 
   return (
     <section className="grid gap-6">
+      <article className="rounded-3xl border border-sand bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-semibold">Database integrity</h2>
+            <p className="mt-2 text-clay">Run local SQLite integrity and foreign-key checks.</p>
+          </div>
+          <button type="button" className="rounded-full bg-pine px-5 py-3 font-semibold text-white" onClick={() => void checkIntegrity()}>
+            Check database
+          </button>
+        </div>
+        {integrity && (
+          <dl className="mt-4 grid gap-3 sm:grid-cols-4">
+            <div><dt className="text-sm text-clay">Database</dt><dd className="font-semibold">{integrity.database}</dd></div>
+            <div><dt className="text-sm text-clay">Integrity</dt><dd className="font-semibold">{integrity.integrity}</dd></div>
+            <div><dt className="text-sm text-clay">Foreign-key violations</dt><dd className="font-semibold">{integrity.foreignKeyViolations}</dd></div>
+            <div><dt className="text-sm text-clay">Local backups</dt><dd className="font-semibold">{integrity.backupCount}</dd></div>
+          </dl>
+        )}
+        {integrityError && <p className="mt-3 text-clay">{integrityError}</p>}
+      </article>
+
       <article className="rounded-3xl border border-sand bg-white p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

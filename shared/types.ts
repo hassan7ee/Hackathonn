@@ -124,3 +124,10 @@ export type BackupInfo = {
   createdAt: string;
   sizeBytes: number;
 };
+
+export type DatabaseIntegrity = {
+  database: "ok" | "error";
+  integrity: "ok" | "error";
+  foreignKeyViolations: number;
+  backupCount: number;
+};

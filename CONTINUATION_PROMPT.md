@@ -1,12 +1,12 @@
-Phase 10 is complete.
+Phase 11 is complete.
 
 What was completed:
-- Added save-time billing history validation.
-- Rejected duplicate months and invalid YYYY-MM dates.
-- Rejected invalid units, readings, amounts, adjustments, cycle days, and multiplying factors.
-- Added household validation tests.
-- Updated health and startup metadata to report Phase 10.
-- 15 tests pass.
+- Added SQLite integrity and foreign-key diagnostics.
+- Added GET /api/database/integrity.
+- Added database checks to health readiness.
+- Added an integrity panel to Agent activity.
+- Updated startup and health metadata to report Phase 11.
+- 16 tests pass.
 - Client/server type checks pass.
 - Production build passes.
 - Verified corrupt restores are rejected while database health remains OK.

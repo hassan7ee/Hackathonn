@@ -4,6 +4,7 @@ import {
   createDatabaseBackup,
   databaseHealth,
   deleteDatabaseBackup,
+  databaseIntegrity,
   getDatabaseBackupPath,
   listDatabaseBackups,
   restoreDatabaseBackup,
@@ -67,4 +68,12 @@ test("sqlite backup delete removes only a named local backup", () => {
   });
   expect(fs.existsSync(backup.backupPath)).toBe(false);
   expect(() => deleteDatabaseBackup("../../haqguard.db")).toThrow(/not found/i);
+});
+
+test("sqlite integrity check reports a healthy local database", () => {
+  const integrity = databaseIntegrity();
+  expect(integrity.database).toBe("ok");
+  expect(integrity.integrity).toBe("ok");
+  expect(integrity.foreignKeyViolations).toBe(0);
+  expect(integrity.backupCount).toBeGreaterThanOrEqual(0);
 });

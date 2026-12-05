@@ -42,4 +42,4 @@ Backups can be downloaded or deleted from the Agent activity page after confirma
 
 ## Phase
 
-Phase 10 is in progress. The app validates bill history before saving, including month format, duplicate months, units, readings, printed amounts, and multiplying factors. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.
+Phase 11 is in progress. The app includes local SQLite integrity and foreign-key diagnostics in the Agent activity page. Tariff rupee amounts remain unknown until authoritative rates are encoded in `data/tariffs.json`.

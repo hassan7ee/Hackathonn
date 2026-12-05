@@ -7,6 +7,7 @@ import { getCurrentConsumer, saveHousehold } from "./consumers.ts";
 import {
   createDatabaseBackup,
   databaseHealth,
+  databaseIntegrity,
   deleteDatabaseBackup,
   getDatabaseBackupPath,
   listDatabaseBackups,
@@ -39,15 +40,27 @@ app.use(express.json({ limit: "10mb" }));
 
 app.get("/api/health", (_req, res) => {
   const db = databaseHealth();
+  const integrity = databaseIntegrity();
   const body: HealthResponse = {
-    ok: db.database === "ok",
+    ok: db.database === "ok" && integrity.integrity === "ok" && integrity.foreignKeyViolations === 0,
     service: "haqguard",
-    phase: 10,
+    phase: 11,
     database: db.database,
     tables: db.tables,
     goal: "Predict the bill before it arrives, warn on the 200-unit line, and audit it against encoded NEPRA rules.",
   };
   res.status(body.ok ? 200 : 500).json(body);
+});
+
+app.get("/api/database/integrity", (_req, res) => {
+  const result = databaseIntegrity();
+  createAgentLog({
+    tool: "database.integrity",
+    result,
+    ok: result.database === "ok" && result.integrity === "ok" && result.foreignKeyViolations === 0,
+    planner: "sqlite-integrity-and-foreign-key-check",
+  });
+  res.status(result.database === "ok" && result.integrity === "ok" && result.foreignKeyViolations === 0 ? 200 : 500).json(result);
 });
 
 app.get("/api/samples", (_req, res) => {
@@ -250,7 +263,8 @@ if (fs.existsSync(distDir)) {
 const server = app.listen(port, () => {
   const db = databaseHealth();
   console.log(`HaqGuard listening on http://127.0.0.1:${port}`);
-  console.log(`Database: ${db.database}; phase: 10`);
+  const integrity = databaseIntegrity();
+  console.log(`Database: ${db.database}; integrity: ${integrity.integrity}; foreign-key violations: ${integrity.foreignKeyViolations}; phase: 11`);
 });
 
 function shutdown(signal: string) {

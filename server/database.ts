@@ -112,6 +112,32 @@ export function databaseHealth(): { database: "ok" | "error"; tables: string[] }
   }
 }
 
+export function databaseIntegrity(): {
+  database: "ok" | "error";
+  integrity: "ok" | "error";
+  foreignKeyViolations: number;
+  backupCount: number;
+} {
+  try {
+    const db = getDb();
+    const integrity = db.prepare("PRAGMA integrity_check").get() as { integrity_check: string } | undefined;
+    const foreignKeys = db.prepare("PRAGMA foreign_key_check").all() as unknown[];
+    return {
+      database: integrity?.integrity_check === "ok" ? "ok" : "error",
+      integrity: integrity?.integrity_check === "ok" ? "ok" : "error",
+      foreignKeyViolations: foreignKeys.length,
+      backupCount: listDatabaseBackups().length,
+    };
+  } catch {
+    return {
+      database: "error",
+      integrity: "error",
+      foreignKeyViolations: 0,
+      backupCount: listDatabaseBackups().length,
+    };
+  }
+}
+
 export function createDatabaseBackup(): { backupName: string; backupPath: string } {
   const dbPath = process.env.HAQGUARD_DB ?? path.resolve(process.cwd(), "data", "haqguard.db");
   if (!fs.existsSync(dbPath)) {
