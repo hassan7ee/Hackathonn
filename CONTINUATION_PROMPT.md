@@ -1,12 +1,12 @@
-Phase 11 is complete.
+Phase 12 is complete.
 
 What was completed:
-- Added SQLite integrity and foreign-key diagnostics.
-- Added GET /api/database/integrity.
-- Added database checks to health readiness.
-- Added an integrity panel to Agent activity.
-- Updated startup and health metadata to report Phase 11.
-- 16 tests pass.
+- Added a confirmation-gated household privacy reset.
+- Added DELETE /api/consumers/current.
+- Removed household readings, bills, alerts, reminders, complaints, and household agent logs.
+- Added a privacy reset test.
+- Updated health and startup metadata to report Phase 12.
+- 17 tests pass.
 - Client/server type checks pass.
 - Production build passes.
 - Verified corrupt restores are rejected while database health remains OK.

@@ -25,6 +25,21 @@ export default function Dashboard() {
 
   const maxUnits = Math.max(200, ...(consumer?.history.map((month) => month.units) ?? [0]));
 
+  async function resetHousehold() {
+    const confirmed = window.confirm(
+      "Remove this household and all saved bills, alerts, reminders, and complaint drafts? This cannot be undone.",
+    );
+    if (!confirmed) return;
+    setError(null);
+    const response = await fetch("/api/consumers/current", { method: "DELETE" });
+    if (!response.ok) {
+      const body = await response.json() as { error?: string };
+      setError(body.error ?? "Could not reset the household.");
+      return;
+    }
+    window.location.assign("/");
+  }
+
   return (
     <section className="grid gap-6">
       <article className="rounded-3xl bg-pine-dark px-6 py-8 text-white">
@@ -53,6 +68,13 @@ export default function Dashboard() {
               </div>
               {consumer.fictional && <span className="rounded-full bg-sand px-3 py-1 text-sm font-semibold">Fictional sample</span>}
             </div>
+            <button
+              type="button"
+              className="mt-4 rounded-full border border-clay px-4 py-2 text-sm font-semibold text-clay"
+              onClick={() => void resetHousehold()}
+            >
+              Reset household data
+            </button>
             <dl className="mt-4 grid gap-3 sm:grid-cols-4">
               <div>
                 <dt className="text-sm text-clay">Reference</dt>

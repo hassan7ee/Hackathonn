@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import express from "express";
 import type { ConsumerDraft, HealthResponse } from "../shared/types.ts";
-import { getCurrentConsumer, saveHousehold } from "./consumers.ts";
+import { deleteCurrentHousehold, getCurrentConsumer, saveHousehold } from "./consumers.ts";
 import {
   createDatabaseBackup,
   databaseHealth,
@@ -44,7 +44,7 @@ app.get("/api/health", (_req, res) => {
   const body: HealthResponse = {
     ok: db.database === "ok" && integrity.integrity === "ok" && integrity.foreignKeyViolations === 0,
     service: "haqguard",
-    phase: 11,
+    phase: 12,
     database: db.database,
     tables: db.tables,
     goal: "Predict the bill before it arrives, warn on the 200-unit line, and audit it against encoded NEPRA rules.",
@@ -99,6 +99,23 @@ app.post("/api/consumers", (req, res) => {
     res.status(201).json(saved);
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : "Could not save the household." });
+  }
+});
+
+app.delete("/api/consumers/current", (_req, res) => {
+  try {
+    const result = deleteCurrentHousehold();
+    createAgentLog({
+      tool: "household.reset",
+      result,
+      ok: true,
+      planner: "local-privacy-reset",
+    });
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({
+      error: error instanceof Error ? error.message : "Could not reset the household.",
+    });
   }
 });
 
@@ -264,7 +281,7 @@ const server = app.listen(port, () => {
   const db = databaseHealth();
   console.log(`HaqGuard listening on http://127.0.0.1:${port}`);
   const integrity = databaseIntegrity();
-  console.log(`Database: ${db.database}; integrity: ${integrity.integrity}; foreign-key violations: ${integrity.foreignKeyViolations}; phase: 11`);
+  console.log(`Database: ${db.database}; integrity: ${integrity.integrity}; foreign-key violations: ${integrity.foreignKeyViolations}; phase: 12`);
 });
 
 function shutdown(signal: string) {

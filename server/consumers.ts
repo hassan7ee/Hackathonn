@@ -154,6 +154,30 @@ export function getCurrentConsumer(): Consumer | null {
   };
 }
 
+export function deleteCurrentHousehold(): { deleted: true } {
+  const db = getDb();
+  const consumer = getCurrentConsumer();
+
+  db.exec("BEGIN");
+  try {
+    if (consumer) {
+      db.prepare("DELETE FROM readings WHERE consumer_id = ?").run(consumer.id);
+      db.prepare("DELETE FROM bills WHERE consumer_id = ?").run(consumer.id);
+      db.prepare("DELETE FROM alerts WHERE consumer_id = ?").run(consumer.id);
+      db.prepare("DELETE FROM reminders WHERE consumer_id = ?").run(consumer.id);
+      db.prepare("DELETE FROM complaints WHERE consumer_id = ?").run(consumer.id);
+      db.prepare("DELETE FROM agent_logs WHERE consumer_id = ?").run(consumer.id);
+      db.prepare("DELETE FROM consumers WHERE id = ?").run(consumer.id);
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+
+  return { deleted: true };
+}
+
 function toMonth(row: ReadingRow): BillingMonth {
   return {
     month: row.month,

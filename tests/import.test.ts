@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { getCurrentConsumer, saveHousehold } from "../server/consumers.ts";
+import { deleteCurrentHousehold, getCurrentConsumer, saveHousehold } from "../server/consumers.ts";
 import { loadSample, parseBillText } from "../server/services/billParser.ts";
 import { lookupReference } from "../server/services/pitc.ts";
 import {
@@ -124,4 +124,11 @@ test("household save rejects duplicate and invalid billing history", () => {
     ...base,
     history: [{ month: "2026-10", multiplyingFactor: 1, units: -5 }],
   })).toThrow(/invalid units/i);
+});
+
+test("privacy reset removes the saved household and its dependent data", () => {
+  saveHousehold(loadSample("peshawar-normal"));
+  expect(getCurrentConsumer()).not.toBeNull();
+  expect(deleteCurrentHousehold()).toEqual({ deleted: true });
+  expect(getCurrentConsumer()).toBeNull();
 });
