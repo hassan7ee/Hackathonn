@@ -51,6 +51,7 @@ test("reference lookup does not pretend the portal returned a bill", () => {
   const result = lookupReference("1720012345678");
   expect(result.retrieved).toBe(false);
   expect(result.portalUrl).toMatch(/^https:\/\//);
+  expect(result.message).toMatch(/does not retrieve bill data/i);
 });
 
 test("saving the sample populates the current household", () => {

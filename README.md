@@ -16,6 +16,8 @@ npm run dev
 
 Copy `.env.example` to `.env` when you add an AI or OCR key. The app runs without those keys.
 
+Image bills use local English OCR in the browser. The image is not sent to an external model; only OCR text is posted to the local HaqGuard API for field extraction. Image OCR assets and language data are served from installed packages by the local server.
+
 ## Validation
 
 ```powershell

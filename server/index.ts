@@ -40,6 +40,19 @@ const distDir = path.resolve(process.cwd(), "dist");
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 
+app.use(
+  "/ocr/worker",
+  express.static(path.resolve(process.cwd(), "node_modules", "tesseract.js", "dist")),
+);
+app.use(
+  "/ocr/core",
+  express.static(path.resolve(process.cwd(), "node_modules", "tesseract.js-core")),
+);
+app.use(
+  "/ocr/lang",
+  express.static(path.resolve(process.cwd(), "node_modules", "@tesseract.js-data", "eng")),
+);
+
 app.get("/api/health", (_req, res) => {
   const db = databaseHealth();
   const integrity = databaseIntegrity();

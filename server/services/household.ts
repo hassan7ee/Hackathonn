@@ -30,6 +30,7 @@ export function forecastCurrentConsumer(): Forecast {
   if (!consumer) {
     return {
       supported: false,
+      targetMonth: null,
       confidence: "low",
       historyMonths: 0,
       averageUnits: null,
@@ -48,6 +49,7 @@ export function forecastCurrentConsumer(): Forecast {
   if (!supported) {
     return {
       supported: false,
+      targetMonth: nextMonth(consumer.history),
       confidence: "low",
       historyMonths: consumer.history.length,
       averageUnits: null,
@@ -77,6 +79,7 @@ export function forecastCurrentConsumer(): Forecast {
 
   return {
     supported: true,
+    targetMonth: nextMonth(consumer.history),
     confidence,
     historyMonths: consumer.history.length,
     averageUnits: projectedUnits,
@@ -89,6 +92,15 @@ export function forecastCurrentConsumer(): Forecast {
       ? "No usage history is available."
       : `${crosses200 ? "Expected usage may cross" : "Expected usage may stay below"} 200 kWh.${sampleNote} Rupee cost is unknown because no tariff rates are encoded.`,
   };
+}
+
+function nextMonth(history: Array<{ month: string }>): string | null {
+  const latest = [...history].sort((a, b) => a.month.localeCompare(b.month)).at(-1);
+  if (!latest) return null;
+  const date = new Date(`${latest.month}-01T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) return null;
+  date.setUTCMonth(date.getUTCMonth() + 1);
+  return date.toISOString().slice(0, 7);
 }
 
 export function auditCurrentBill(): BillAudit {

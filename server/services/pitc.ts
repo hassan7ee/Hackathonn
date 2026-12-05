@@ -8,6 +8,6 @@ export function lookupReference(referenceNumber: string): ReferenceLookup {
     retrieved: false,
     referenceNumber: reference,
     portalUrl: PITC_BILL_PORTAL,
-    message: "Authorized automatic retrieval is not available. Open the official bill portal, then paste or upload the bill here.",
+    message: "HaqGuard does not retrieve bill data by reference number. Open the official portal, download your bill, then upload it or paste its text here.",
   };
 }

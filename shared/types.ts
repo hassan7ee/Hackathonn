@@ -42,6 +42,20 @@ export type HealthResponse = {
   goal: string;
 };
 
+export type EmailProfile = {
+  email: string;
+  emailAlerts: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type EmailDeliveryStatus = {
+  status: "sent" | "already-sent" | "not-configured" | "not-enabled" | "not-needed" | "failed";
+  message: string;
+  targetMonth?: string;
+  projectedUnits?: number;
+};
+
 export type ReferenceLookup = {
   retrieved: false;
   message: string;
@@ -51,6 +65,7 @@ export type ReferenceLookup = {
 
 export type Forecast = {
   supported: boolean;
+  targetMonth: string | null;
   confidence: "low" | "medium" | "high";
   historyMonths: number;
   averageUnits: number | null;

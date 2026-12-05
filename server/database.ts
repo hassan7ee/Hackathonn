@@ -20,6 +20,14 @@ CREATE TABLE IF NOT EXISTS consumers (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS user_profile (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  email TEXT NOT NULL,
+  email_alerts INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS bills (
   id TEXT PRIMARY KEY,
   consumer_id TEXT NOT NULL,
@@ -86,6 +94,19 @@ CREATE TABLE IF NOT EXISTS complaints (
   tracking_number TEXT,
   created_at TEXT NOT NULL,
   approved_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS email_notifications (
+  id TEXT PRIMARY KEY,
+  consumer_id TEXT NOT NULL,
+  target_month TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  projected_units REAL NOT NULL,
+  status TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (consumer_id, target_month, recipient)
 );
 `;
 
